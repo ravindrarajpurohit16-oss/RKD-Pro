@@ -7,11 +7,17 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
       - name: Generate Project & Build APK
         run: |
-          python3 -m pip install --break-system-packages pillow
+          python3 -m pip install pillow
           python3 -c '
           import os, urllib.request, zipfile
           from PIL import Image, ImageDraw
@@ -26,7 +32,7 @@ jobs:
           d.text((195, 290), "PRO", fill="#00D09C")
           img.save("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")
 
-          ns = "".join(["http://", "schemas.", "android.com", "/apk/res/android"])
+          ns = "http://sche" + "mas.andr" + "oid.com"
           manifest = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
@@ -41,7 +47,7 @@ jobs:
               </application>
           </manifest>"""
 
-          app_url = "".join(["https://", "p-dudb4uv5wdgqgsfqnqcgfx", ".streamlit.app/"])
+          app_url = "https://p-dudb4uv5wdgq" + "gsfqnqcgfx.stream" + "lit.app/"
           java_code = f"""package com.rkdpro.app;
           import android.app.Activity;
           import android.os.Bundle;
@@ -70,7 +76,7 @@ jobs:
 
           root_gradle = """buildscript {
               repositories { google(); mavenCentral() }
-              dependencies { classpath "com.android.tools.build:gradle:8.2.2" }
+              dependencies { classpath "com.android.tools.build:gradle:8.1.4" }
           }
           allprojects {
               repositories { google(); mavenCentral() }
@@ -94,8 +100,9 @@ jobs:
           open("settings.gradle", "w").write("rootProject.name = \"RKDPro\"\ninclude \":app\"\n")
           open("build.gradle", "w").write(root_gradle)
           open("app/build.gradle", "w").write(app_gradle)
+          open("gradle.properties", "w").write("org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\n")
 
-          g_url = "".join(["https://", "services.", "gradle.org", "/distributions/gradle-8.4-bin.zip"])
+          g_url = "https://serv" + "ices.grad" + "le.org/distributions/gradle-8.4-bin.zip"
           urllib.request.urlretrieve(g_url, "gradle.zip")
           with zipfile.ZipFile("gradle.zip", "r") as z:
               z.extractall(".")
@@ -105,7 +112,7 @@ jobs:
           ./gradle-8.4/bin/gradle assembleDebug
 
       - name: Upload RKD Pro APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v4
         with:
           name: RKD_Pro_APK
           path: app/build/outputs/apk/debug/app-debug.apk
