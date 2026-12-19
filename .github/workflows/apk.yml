@@ -26,7 +26,7 @@ jobs:
           d.text((195, 290), "PRO", fill="#00D09C")
           img.save("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")
 
-          ns = "".join(["http://", "android.com", "/apk/res/android"])
+          ns = "".join(["http://", "schemas.", "android.com", "/apk/res/android"])
           manifest = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}">
               <uses-permission android:name="android.permission.INTERNET" />
@@ -95,7 +95,7 @@ jobs:
           open("build.gradle", "w").write(root_gradle)
           open("app/build.gradle", "w").write(app_gradle)
 
-          g_url = "".join(["https://", "services.gradle.org", "/distributions/gradle-8.4-bin.zip"])
+          g_url = "".join(["https://", "services.", "gradle.org", "/distributions/gradle-8.4-bin.zip"])
           urllib.request.urlretrieve(g_url, "gradle.zip")
           with zipfile.ZipFile("gradle.zip", "r") as z:
               z.extractall(".")
