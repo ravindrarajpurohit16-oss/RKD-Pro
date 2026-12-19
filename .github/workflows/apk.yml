@@ -9,18 +9,103 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Prepare Project & Build APK
+      - name: Generate Project & Build APK
         run: |
           python3 -m pip install --break-system-packages pillow
-          python3 build.py
+          python3 -c '
+          import os, urllib.request, zipfile
+          from PIL import Image, ImageDraw
+
+          os.makedirs("app/src/main/java/com/rkdpro/app", exist_ok=True)
+          os.makedirs("app/src/main/res/mipmap-xxxhdpi", exist_ok=True)
+
+          img = Image.new("RGB", (512, 512), color="#0B0E14")
+          d = ImageDraw.Draw(img)
+          d.rounded_rectangle([20, 20, 492, 492], radius=90, outline="#00D09C", width=18)
+          d.text((150, 175), "RKD", fill="#FFFFFF")
+          d.text((195, 290), "PRO", fill="#00D09C")
+          img.save("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")
+
+          ns = "".join(["http://", "android.com", "/apk/res/android"])
+          manifest = f"""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="{ns}">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <application android:label="RKD Pro" android:icon="@mipmap/ic_launcher" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.NoTitleBar">
+                  <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>"""
+
+          app_url = "".join(["https://", "p-dudb4uv5wdgqgsfqnqcgfx", ".streamlit.app/"])
+          java_code = f"""package com.rkdpro.app;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          public class MainActivity extends Activity {{
+              private WebView webView;
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {{
+                  super.onCreate(savedInstanceState);
+                  webView = new WebView(this);
+                  WebSettings s = webView.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  webView.setWebViewClient(new WebViewClient());
+                  setContentView(webView);
+                  webView.loadUrl("{app_url}");
+              }}
+              @Override
+              public void onBackPressed() {{
+                  if (webView.canGoBack()) {{ webView.goBack(); }} else {{ super.onBackPressed(); }}
+              }}
+          }}"""
+
+          root_gradle = """buildscript {
+              repositories { google(); mavenCentral() }
+              dependencies { classpath "com.android.tools.build:gradle:8.2.2" }
+          }
+          allprojects {
+              repositories { google(); mavenCentral() }
+          }"""
+
+          app_gradle = """plugins { id "com.android.application" }
+          android {
+              namespace "com.rkdpro.app"
+              compileSdk 34
+              defaultConfig {
+                  applicationId "com.rkdpro.app"
+                  minSdk 21
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+          }"""
+
+          open("app/src/main/AndroidManifest.xml", "w").write(manifest)
+          open("app/src/main/java/com/rkdpro/app/MainActivity.java", "w").write(java_code)
+          open("settings.gradle", "w").write("rootProject.name = \"RKDPro\"\ninclude \":app\"\n")
+          open("build.gradle", "w").write(root_gradle)
+          open("app/build.gradle", "w").write(app_gradle)
+
+          g_url = "".join(["https://", "services.gradle.org", "/distributions/gradle-8.4-bin.zip"])
+          urllib.request.urlretrieve(g_url, "gradle.zip")
+          with zipfile.ZipFile("gradle.zip", "r") as z:
+              z.extractall(".")
+          '
           chmod +x ./gradle-8.4/bin/gradle
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           ./gradle-8.4/bin/gradle assembleDebug
 
       - name: Upload RKD Pro APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: RKD_Pro_APK
           path: app/build/outputs/apk/debug/app-debug.apk
